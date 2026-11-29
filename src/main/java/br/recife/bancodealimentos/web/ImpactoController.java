@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/impacto")
+@RequestMapping("/impacto")
 public class ImpactoController {
 
     @Value("${app.impacto.total-kg:143817}")

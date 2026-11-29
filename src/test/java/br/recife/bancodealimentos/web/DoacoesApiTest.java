@@ -29,7 +29,7 @@ class DoacoesApiTest {
         String corpo = """
                 {"nomeDoador":"Mercado Boa Compra","tipoDoador":"EMPRESA",
                  "contato":"81 99999-0000","descricaoAlimentos":"Arroz e feijão",
-                 "quantidadeEstimadaKg":50,"consentimentoLgpd":true}
+                 "quantidadeAproximada":"50 kg","formaEntrega":"LEVA_AO_BANCO","consentimentoLgpd":true}
                 """;
         mvc.perform(post("/doacoes").contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isCreated())
@@ -47,10 +47,32 @@ class DoacoesApiTest {
     }
 
     @Test
+    void exigeFormaDeEntrega() throws Exception {
+        String corpo = """
+                {"nomeDoador":"Ana","tipoDoador":"PESSOA_FISICA","contato":"81 98888-0000",
+                 "descricaoAlimentos":"Frutas","consentimentoLgpd":true}
+                """;
+        mvc.perform(post("/doacoes").contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros.formaEntrega").exists());
+    }
+
+    @Test
+    void aceitaQuantidadeEmTextoLivre() throws Exception {
+        String corpo = """
+                {"nomeDoador":"Feira do Bairro","tipoDoador":"FEIRA","contato":"81 97777-0000",
+                 "descricaoAlimentos":"Hortaliças","quantidadeAproximada":"10 caixas",
+                 "formaEntrega":"PRECISA_COLETA","bairroOuLocal":"Boa Viagem","consentimentoLgpd":true}
+                """;
+        mvc.perform(post("/doacoes").contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void exigeConsentimento() throws Exception {
         String corpo = """
                 {"nomeDoador":"Ana","tipoDoador":"PESSOA_FISICA","contato":"81 98888-0000",
-                 "descricaoAlimentos":"Frutas","consentimentoLgpd":false}
+                 "descricaoAlimentos":"Frutas","formaEntrega":"PRECISA_COLETA","consentimentoLgpd":false}
                 """;
         mvc.perform(post("/doacoes").contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isBadRequest())

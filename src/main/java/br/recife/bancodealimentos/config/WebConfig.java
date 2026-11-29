@@ -14,7 +14,7 @@ public class WebConfig implements WebMvcConfigurer {
 
     private final LimiteRequisicoesInterceptor limite;
     private final AutenticacaoInterceptor autenticacao;
-    private final String origemFrontend;
+    private final String[] origensFrontend;
 
     public WebConfig(
             LimiteRequisicoesInterceptor limite,
@@ -24,7 +24,11 @@ public class WebConfig implements WebMvcConfigurer {
 
         this.limite = limite;
         this.autenticacao = autenticacao;
-        this.origemFrontend = origemFrontend;
+        // Aceita uma ou mais origens separadas por vírgula (ex.: http://localhost:4200,https://meu-front.onrender.com)
+        this.origensFrontend = java.util.Arrays.stream(origemFrontend.split(","))
+                .map(String::trim)
+                .filter(o -> !o.isEmpty())
+                .toArray(String[]::new);
     }
 
     @Override
@@ -54,7 +58,7 @@ public class WebConfig implements WebMvcConfigurer {
         configurarCors(registry, "/pedidos/**", "GET");
         configurarCors(registry, "/doacoes", "POST");
         configurarCors(registry, "/entidades", "POST");
-        configurarCors(registry, "/api/impacto", "GET");
+        configurarCors(registry, "/impacto", "GET");
     }
 
     private void configurarCors(
@@ -63,7 +67,7 @@ public class WebConfig implements WebMvcConfigurer {
             String metodo) {
 
         registry.addMapping(caminho)
-                .allowedOrigins(origemFrontend)
+                .allowedOrigins(origensFrontend)
                 .allowedMethods(metodo, "OPTIONS")
                 .allowedHeaders("Content-Type")
                 .maxAge(1800);

@@ -27,7 +27,7 @@ class ImpactoApiTest {
 
     @Test
     void retornaTotalDeImpacto() throws Exception {
-        mvc.perform(get("/api/impacto"))
+        mvc.perform(get("/impacto"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalKg").value(143817));
     }

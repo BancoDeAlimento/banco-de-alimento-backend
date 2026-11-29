@@ -11,7 +11,7 @@ public record EntidadeRequest(
         @NotNull(message = "Informe se é OSC ou cozinha solidária.")
         TipoEntidade tipo,
 
-        @NotBlank(message = "Informe o CNPJ (ou CPF, se não houver CNPJ).")
+        /** Opcional: entidades sem CNPJ também podem se cadastrar. Se vier, os dígitos são conferidos. */
         @Size(max = 30, message = "Documento inválido.")
         String documento,
 
@@ -22,6 +22,10 @@ public record EntidadeRequest(
         @NotBlank(message = "Informe o bairro.")
         @Size(max = 120, message = "Use até 120 caracteres.")
         String bairro,
+
+        @Min(value = 1900, message = "Informe um ano válido.")
+        @Max(value = 2100, message = "Informe um ano válido.")
+        Integer anoInicio,
 
         @Size(max = 500, message = "Use até 500 caracteres.")
         String descricaoAtividades,

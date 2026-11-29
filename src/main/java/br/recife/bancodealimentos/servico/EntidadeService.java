@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.Year;
 
 @Service
 public class EntidadeService {
@@ -30,26 +31,32 @@ public class EntidadeService {
     }
 
     /**
-     * Cria o pré-cadastro. Documento inválido é recusado (erro de digitação),
-     * mas duplicidade nunca recusa: só marca para revisão da equipe.
+     * Cria o pré-cadastro. O documento é opcional; se vier inválido, é recusado (erro de digitação).
+     * Duplicidade nunca recusa: só marca para revisão da equipe.
      */
     @Transactional
     public EntidadeCriadaResponse criar(EntidadeRequest req) {
         String documento = DocumentoUtil.normalizar(req.documento());
-        if (!DocumentoUtil.cnpjValido(documento) && !DocumentoUtil.cpfValido(documento)) {
+        boolean temDocumento = !documento.isEmpty();
+        if (temDocumento && !DocumentoUtil.cnpjValido(documento) && !DocumentoUtil.cpfValido(documento)) {
             throw new RequisicaoInvalidaException("Documento inválido: confira o CNPJ ou CPF informado.");
         }
+        if (req.anoInicio() != null && req.anoInicio() > Year.now().getValue()) {
+            throw new RequisicaoInvalidaException("O ano de início não pode estar no futuro.");
+        }
 
-        String indice = criptografia.indiceCego(documento);
-        boolean duplicado = entidades.existsByDocumentoIndice(indice);
+        // Sem documento não há como checar duplicidade: o cadastro segue normalmente.
+        String indice = temDocumento ? criptografia.indiceCego(documento) : null;
+        boolean duplicado = temDocumento && entidades.existsByDocumentoIndice(indice);
 
         Entidade e = new Entidade();
         e.setNome(req.nome().strip());
         e.setTipo(req.tipo());
-        e.setDocumentoCifrado(criptografia.cifrar(documento));
+        e.setDocumentoCifrado(temDocumento ? criptografia.cifrar(documento) : null);
         e.setDocumentoIndice(indice);
         e.setContato(req.contato().strip());
         e.setBairro(req.bairro().strip());
+        e.setAnoInicio(req.anoInicio());
         e.setDescricaoAtividades(TextoUtil.vazioParaNulo(req.descricaoAtividades()));
         e.setStatus(StatusCredenciamento.PENDENTE);
         e.setPossivelDuplicidade(duplicado);
