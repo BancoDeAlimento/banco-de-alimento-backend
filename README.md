@@ -75,66 +75,204 @@ Não precisa instalar Maven nem banco de dados. O Maven Wrapper vem no projeto e
 
 Utilizamos o **H2** no ambiente de desenvolvimento. O perfil `dev` está configurado em `src/main/resources/application-dev.properties` para persistir dados no diretório local `./data/`, que não deve ser versionado. Os dados **não são apagados automaticamente** ao encerrar a aplicação. Para os testes, aplica-se a configuração de banco específica do ambiente de teste.
 
+> **Atualizou o código e deu erro ao subir ou ao ler dados antigos?** O contrato mudou (faixas de idade, doações, entidades) e o banco local pode ter o formato anterior. Em desenvolvimento, apague a pasta `data/` com a aplicação parada; ela é recriada na próxima execução.
+
 ## Endpoints
 
-URL base local: `http://localhost:8080`.
+Todas as rotas ficam sob o prefixo **`/api`** (`server.servlet.context-path`). URL base local: `http://localhost:8080/api`.
 
 ### Públicos
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/pedidos` | Cria solicitação de alimentos, retornando código de acompanhamento |
-| GET | `/pedidos/{codigo}` | Consulta o andamento de uma solicitação pelo código |
-| POST | `/doacoes` | Registra uma doação |
-| POST | `/entidades` | Realiza pré-cadastro de entidade |
+| POST | `/api/pedidos` | Cria solicitação de alimentos e devolve o código de acompanhamento |
+| GET | `/api/pedidos/{codigo}` | Consulta o andamento de uma solicitação pelo código |
+| POST | `/api/doacoes` | Registra uma doação |
+| POST | `/api/entidades` | Faz o pré-cadastro de uma OSC ou cozinha solidária |
 | GET | `/api/impacto` | Retorna o indicador de impacto configurado para o MVP |
 
-### Internos, exigem autenticação e autorização
+### Internos (exigem autenticação Basic e perfil adequado)
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/equipe/pedidos` | Lista e filtra solicitações |
-| GET | `/equipe/pedidos/{id}` | Detalha solicitação |
-| PATCH | `/equipe/pedidos/{id}` | Atualiza atendimento |
-| POST | `/equipe/pedidos/{id}/cadunico/verificar` | Registra verificação administrativa |
-| POST | `/equipe/usuarios` | Cadastra usuário da equipe |
-| GET | `/equipe/usuarios` | Lista usuários da equipe |
-| PATCH | `/equipe/usuarios/{id}/ativo` | Ativa ou desativa usuário |
-| GET | `/equipe/auditoria` | Consulta auditoria |
+| GET | `/api/equipe/pedidos` | Lista e filtra solicitações |
+| GET | `/api/equipe/pedidos/{id}` | Detalha solicitação |
+| PATCH | `/api/equipe/pedidos/{id}` | Atualiza atendimento |
+| POST | `/api/equipe/pedidos/{id}/cadunico/verificar` | Registra verificação administrativa |
+| POST | `/api/equipe/usuarios` | Cadastra usuário da equipe |
+| GET | `/api/equipe/usuarios` | Lista usuários da equipe |
+| PATCH | `/api/equipe/usuarios/{id}/ativo` | Ativa ou desativa usuário |
+| GET | `/api/equipe/auditoria` | Consulta auditoria |
 
-### Tratamento de erros
+Usuário inicial da equipe: criado na primeira execução com `app.bootstrap.admin-email` e `app.bootstrap.admin-senha` (variáveis `APP_BOOTSTRAP_ADMINEMAIL` e `APP_BOOTSTRAP_ADMINSENHA`). Se nenhuma senha for informada, uma senha aleatória é gerada e aparece **uma única vez** no log de inicialização.
 
-A API retorna erros no formato `application/problem+json`. Erros de validação (`Bean Validation`) possuem um mapa `erros` com o nome de cada campo inválido e sua mensagem. Exemplo ilustrativo de resposta HTTP 400:
+## Contrato dos endpoints públicos
+
+Corpo em JSON (`Content-Type: application/json`). Os valores de enum devem ser exatamente os listados (maiúsculas, com sublinhado); qualquer outro valor resulta em 400.
+
+**Consentimento LGPD:** os três formulários precisam enviar `"consentimentoLgpd": true`. Sem isso a API responde 400 com erro no campo `consentimentoLgpd`.
+
+### `POST /api/pedidos`
+
+| Campo | Tipo | Obrigatório | Observação |
+|---|---|---|---|
+| `nomeOuApelido` | texto, até 120 | sim | Como a pessoa quer ser chamada |
+| `bairroOuReferencia` | texto, até 200 | sim | Bairro, região ou ponto de referência |
+| `numPessoas` | inteiro de 1 a 30 | sim | Quantas pessoas dependem do pedido. Para "5 ou mais", enviar 5 |
+| `faixaIdade` | enum | não | `ATE_11`, `DE_12_A_17`, `DE_18_A_59`, `A_PARTIR_60` |
+| `contato` | texto, até 120 | não | **Enviar junto com `tipoContato`, ou omitir os dois** |
+| `tipoContato` | enum | não | `TELEFONE`, `WHATSAPP`, `RECADO_CRAS_ENTIDADE` (neste caso `contato` guarda o nome do CRAS/entidade) |
+| `cpf`, `nis` | texto, até 20 | não | Nunca bloqueiam o pedido. São guardados cifrados e não aparecem em nenhuma resposta |
+| `cadunico` | enum | não | `SIM`, `NAO`, `NAO_SEI` |
+| `preenchidoPor` | texto, até 120 | não | Atendimento assistido: nome do CRAS, Centro POP ou entidade |
+| `consentimentoLgpd` | booleano | sim | Deve ser `true` |
+
+Exemplo:
+
+```json
+{
+  "nomeOuApelido": "Zé",
+  "bairroOuReferencia": "Perto do mercado do Ibura",
+  "numPessoas": 4,
+  "faixaIdade": "DE_18_A_59",
+  "contato": "81 99999-0000",
+  "tipoContato": "TELEFONE",
+  "cadunico": "NAO_SEI",
+  "consentimentoLgpd": true
+}
+```
+
+Resposta `201`:
+
+```json
+{
+  "codigo": "K7M29QXA",
+  "codigoExibicao": "K7M2-9QXA",
+  "status": "RECEBIDO",
+  "mensagem": "..."
+}
+```
+
+Mostre `codigoExibicao` para a pessoa. O código tem 8 caracteres, sem caracteres ambíguos (0, O, 1, I, L). A consulta aceita o código em minúsculas e com ou sem hífen.
+
+### `GET /api/pedidos/{codigo}`
+
+Resposta `200`, sem nenhum dado pessoal:
+
+```json
+{
+  "codigo": "K7M29QXA",
+  "status": "RECEBIDO",
+  "pontoRetirada": null,
+  "atualizadoEm": "2026-11-20T14:30:00Z"
+}
+```
+
+`status`: `RECEBIDO`, `EM_ANALISE`, `AGUARDANDO_RETIRADA`, `RETIRADO` ou `CANCELADO`. Código inexistente responde `404` genérico, sem confirmar se algo existe.
+
+### `POST /api/doacoes`
+
+| Campo | Tipo | Obrigatório | Observação |
+|---|---|---|---|
+| `nomeDoador` | texto, até 120 | sim | |
+| `tipoDoador` | enum | sim | `PESSOA_FISICA`, `EMPRESA`, `FEIRA` |
+| `contato` | texto, até 120 | sim | Telefone para combinar a entrega ou coleta |
+| `descricaoAlimentos` | texto, até 500 | sim | |
+| `quantidadeAproximada` | texto, até 100 | não | Texto livre, por exemplo `"30 kg"` ou `"10 caixas"` |
+| `formaEntrega` | enum | sim | `LEVA_AO_BANCO` ou `PRECISA_COLETA` |
+| `bairroOuLocal` | texto, até 200 | não | Recomendado quando `PRECISA_COLETA` |
+| `observacoes` | texto, até 500 | não | |
+| `consentimentoLgpd` | booleano | sim | Deve ser `true` |
+
+Resposta `201`: `{ "id": 1, "mensagem": "..." }`. A resposta não devolve dados do doador.
+
+### `POST /api/entidades`
+
+| Campo | Tipo | Obrigatório | Observação |
+|---|---|---|---|
+| `nome` | texto, até 150 | sim | |
+| `tipo` | enum | sim | `OSC` ou `COZINHA_SOLIDARIA` |
+| `documento` | texto, até 30 | não | CNPJ ou CPF, com ou sem pontuação. Aceita o CNPJ alfanumérico (com letras). Se vier, os dígitos verificadores são conferidos |
+| `contato` | texto, até 120 | sim | |
+| `bairro` | texto, até 120 | sim | |
+| `anoInicio` | inteiro de 1900 a 2100 | não | Não pode ser no futuro |
+| `descricaoAtividades` | texto, até 500 | não | |
+| `consentimentoLgpd` | booleano | sim | Deve ser `true` |
+
+Resposta `201`: `{ "id": 1, "mensagem": "..." }`. O cadastro nasce com status `PENDENTE`. Documento repetido **não recusa** o cadastro: ele é marcado para revisão da equipe, e a resposta é idêntica para não revelar quem já está cadastrado.
+
+### Erros
+
+A API retorna erros no formato `application/problem+json`.
+
+| Status | Quando | Observação |
+|---|---|---|
+| 400 | Campo inválido ou ausente, JSON malformado, enum desconhecido, documento inválido | Erros de validação trazem o mapa `erros` (campo → mensagem) |
+| 401 | Rota interna sem credenciais válidas | |
+| 403 | Rota interna com perfil sem permissão, ou origem CORS não permitida | |
+| 404 | Código de pedido inexistente | Mesma resposta para qualquer código |
+| 429 | Limite de requisições por IP excedido | Cabeçalho `Retry-After: 60`. Mostrar "aguarde um minuto" |
+
+Exemplo de 400 com validação:
 
 ```json
 {
   "status": 400,
   "detail": "Há campos inválidos na requisição.",
   "erros": {
-    "nomeOuApelido": "Informe seu nome ou apelido."
+    "nomeOuApelido": "Informe seu nome ou apelido.",
+    "consentimentoLgpd": "Informe a concordância sobre o uso dos dados."
   }
 }
 ```
 
-Os dados de CPF e NIS não são obrigatórios na criação de pedidos. A API não deve incluí-los nas respostas públicas.
+Limites por IP e por minuto (configuráveis): 10 criações (`POST`), 30 consultas e 120 requisições da equipe.
 
 ### Indicador de impacto
 
-`GET /api/impacto` usa `app.impacto.total-kg`, configurado para demonstração. O valor **não deve ser apresentado como estatística oficial** sem validação da equipe responsável.
+`GET /api/impacto` devolve `{ "totalKg": 143817 }` a partir de `app.impacto.total-kg`, configurado para demonstração. O valor **não deve ser apresentado como estatística oficial** sem validação da equipe responsável.
 
 ## Como o frontend se comunica com o backend
 
-O frontend em Angular roda em `http://localhost:4200` e chama a API em `http://localhost:8080` usando requisições HTTP (`HttpClient`). Os dados mostrados na tela vêm das respostas JSON dos endpoints acima.
+O frontend em Angular roda em `http://localhost:4200` e chama a API em `http://localhost:8080/api` usando requisições HTTP (`HttpClient`). Os dados mostrados na tela vêm das respostas JSON dos endpoints acima.
 
-O backend permite CORS para os endpoints públicos de pedidos, doações, entidades e impacto somente a partir da origem `http://localhost:4200` por padrão. É possível alterá-la com a variável `APP_CORS_ALLOWED_ORIGIN`. Os endpoints administrativos não estão incluídos nessa liberação. CORS não substitui autenticação nem autorização.
+O backend permite CORS para os endpoints públicos de pedidos, doações, entidades e impacto somente a partir da origem `http://localhost:4200` por padrão. É possível alterá-la com a variável `APP_CORS_ALLOWED_ORIGIN`, que aceita várias origens separadas por vírgula (sem barra no final). Os endpoints administrativos não estão incluídos nessa liberação. CORS não substitui autenticação nem autorização.
 
 Para testar a integração real, execute o Angular em `http://localhost:4200` e verifique as requisições na aba Network do navegador. Para testar somente o preflight de `POST /doacoes`, use:
 
 ```bash
-curl -i -X OPTIONS http://localhost:8080/doacoes -H "Origin: http://localhost:4200" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type"
+curl -i -X OPTIONS http://localhost:8080/api/doacoes -H "Origin: http://localhost:4200" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type"
 ```
 
 Execute `./mvnw clean verify` no Linux/macOS ou `mvnw.cmd clean verify` no Windows para executar a suíte de testes antes do Pull Request.
+
+## Deploy no Render (demonstração)
+
+O projeto traz um `Dockerfile`. No Render: **New → Web Service**, conecte o repositório, branch `main`, ambiente **Docker**, plano **Free**. Em *Health Check Path* use `/api/impacto`.
+
+Variáveis de ambiente:
+
+| Variável | Valor |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | `prod` |
+| `APP_SEGURANCA_CHAVECRIPTOGRAFIA` | Chave Base64 de 32 bytes (veja abaixo). **Obrigatória** |
+| `APP_CORS_ALLOWED_ORIGIN` | URL do frontend publicado, com `https://` e sem barra no final. Aceita várias, separadas por vírgula |
+| `APP_BOOTSTRAP_ADMINEMAIL` e `APP_BOOTSTRAP_ADMINSENHA` | Administrador inicial (opcional; sem senha, uma aleatória aparece uma vez no log) |
+| `APP_DADOS_DEMONSTRACAO` | `true` para criar pedidos, doações e entidades de exemplo ao iniciar (opcional) |
+
+Gerar a chave no PowerShell:
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+Pontos de atenção:
+
+- O perfil `prod` usa **H2 em memória**: os dados somem a cada reinício ou novo deploy. Serve para demonstração. Para guardar dados de verdade seria preciso trocar por um banco externo (por exemplo PostgreSQL).
+- No plano gratuito o serviço é suspenso após cerca de 15 minutos sem tráfego, e a primeira requisição depois disso demora cerca de um minuto. Acesse a URL antes de uma apresentação.
+- A autenticação das rotas da equipe é HTTP Basic: use somente por HTTPS (o Render já fornece).
+- Depois de publicar, confira `https://SEU-SERVICO.onrender.com/api/impacto` e teste um `POST /api/pedidos` pelo Postman.
+- O limite de requisições é por IP. O perfil `prod` ativa `server.forward-headers-strategy=native` para enxergar o IP real atrás do proxy; vale testar de duas redes diferentes depois do deploy.
 
 ## Como contribuir
 

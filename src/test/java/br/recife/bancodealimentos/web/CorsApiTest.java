@@ -71,7 +71,7 @@ class CorsApiTest {
 
     @Test
     void angularPodeConsultarImpacto() throws Exception {
-        verificarPreflight("/api/impacto", "GET");
+        verificarPreflight("/impacto", "GET");
     }
 
     @Test

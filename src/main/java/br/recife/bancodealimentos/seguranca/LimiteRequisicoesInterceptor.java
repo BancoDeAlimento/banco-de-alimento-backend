@@ -27,7 +27,8 @@ public class LimiteRequisicoesInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        String caminho = request.getRequestURI();
+        // getRequestURI() inclui o context-path (/api): removemos para comparar só a rota.
+        String caminho = request.getRequestURI().substring(request.getContextPath().length());
         String balde;
         int limite;
         if (caminho.startsWith("/equipe")) {

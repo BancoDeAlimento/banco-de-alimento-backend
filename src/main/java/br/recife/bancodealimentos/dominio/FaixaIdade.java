@@ -1,8 +1,8 @@
 package br.recife.bancodealimentos.dominio;
 
 public enum FaixaIdade {
-    MENOR_18,
-    DE_18_A_29,
-    DE_30_A_59,
+    ATE_11,
+    DE_12_A_17,
+    DE_18_A_59,
     A_PARTIR_60
 }

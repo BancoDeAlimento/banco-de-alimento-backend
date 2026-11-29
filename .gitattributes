@@ -1,0 +1,2 @@
+# Garante fim de linha LF no wrapper do Maven (necessario dentro do Docker/Linux)
+mvnw text eol=lf

@@ -28,7 +28,8 @@ public class DoacaoService {
         d.setTipoDoador(req.tipoDoador());
         d.setContato(req.contato().strip());
         d.setDescricaoAlimentos(req.descricaoAlimentos().strip());
-        d.setQuantidadeEstimadaKg(req.quantidadeEstimadaKg());
+        d.setQuantidadeAproximada(TextoUtil.vazioParaNulo(req.quantidadeAproximada()));
+        d.setFormaEntrega(req.formaEntrega());
         d.setBairroOuLocal(TextoUtil.vazioParaNulo(req.bairroOuLocal()));
         d.setObservacoes(TextoUtil.vazioParaNulo(req.observacoes()));
         d.setConsentimentoEm(Instant.now());

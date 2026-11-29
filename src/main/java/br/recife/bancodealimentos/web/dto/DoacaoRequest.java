@@ -1,8 +1,8 @@
 package br.recife.bancodealimentos.web.dto;
 
+import br.recife.bancodealimentos.dominio.FormaEntrega;
 import br.recife.bancodealimentos.dominio.TipoDoador;
 import jakarta.validation.constraints.*;
-import java.math.BigDecimal;
 
 public record DoacaoRequest(
         @NotBlank(message = "Informe o nome de quem vai doar.")
@@ -20,9 +20,11 @@ public record DoacaoRequest(
         @Size(max = 500, message = "Use até 500 caracteres.")
         String descricaoAlimentos,
 
-        @DecimalMin(value = "0.1", message = "A quantidade deve ser maior que zero.")
-        @Digits(integer = 7, fraction = 2, message = "Quantidade inválida.")
-        BigDecimal quantidadeEstimadaKg,
+        @Size(max = 100, message = "Use até 100 caracteres.")
+        String quantidadeAproximada,
+
+        @NotNull(message = "Informe se você leva os alimentos ou precisa que busquem.")
+        FormaEntrega formaEntrega,
 
         @Size(max = 200, message = "Use até 200 caracteres.")
         String bairroOuLocal,

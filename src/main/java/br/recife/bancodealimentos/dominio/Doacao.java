@@ -1,7 +1,6 @@
 package br.recife.bancodealimentos.dominio;
 
 import jakarta.persistence.*;
-import java.math.BigDecimal;
 import java.time.Instant;
 
 @Entity
@@ -25,8 +24,14 @@ public class Doacao {
     @Column(name = "descricao_alimentos", nullable = false, length = 500)
     private String descricaoAlimentos;
 
-    @Column(name = "quantidade_estimada_kg", precision = 9, scale = 2)
-    private BigDecimal quantidadeEstimadaKg;
+    /** Texto livre do doador (ex.: "30 kg", "10 caixas"). */
+    @Column(name = "quantidade_aproximada", length = 100)
+    private String quantidadeAproximada;
+
+    /** Obrigatório na API (validação); a coluna aceita nulo para não quebrar bancos antigos. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "forma_entrega", length = 20)
+    private FormaEntrega formaEntrega;
 
     @Column(name = "bairro_ou_local", length = 200)
     private String bairroOuLocal;
@@ -54,8 +59,10 @@ public class Doacao {
     public void setContato(String v) { this.contato = v; }
     public String getDescricaoAlimentos() { return descricaoAlimentos; }
     public void setDescricaoAlimentos(String v) { this.descricaoAlimentos = v; }
-    public BigDecimal getQuantidadeEstimadaKg() { return quantidadeEstimadaKg; }
-    public void setQuantidadeEstimadaKg(BigDecimal v) { this.quantidadeEstimadaKg = v; }
+    public String getQuantidadeAproximada() { return quantidadeAproximada; }
+    public void setQuantidadeAproximada(String v) { this.quantidadeAproximada = v; }
+    public FormaEntrega getFormaEntrega() { return formaEntrega; }
+    public void setFormaEntrega(FormaEntrega v) { this.formaEntrega = v; }
     public String getBairroOuLocal() { return bairroOuLocal; }
     public void setBairroOuLocal(String v) { this.bairroOuLocal = v; }
     public String getObservacoes() { return observacoes; }

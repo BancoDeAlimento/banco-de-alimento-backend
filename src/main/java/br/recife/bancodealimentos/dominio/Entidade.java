@@ -18,12 +18,12 @@ public class Entidade {
     @Column(nullable = false, length = 30)
     private TipoEntidade tipo;
 
-    /** CNPJ ou CPF cifrado (AES-GCM). Nunca em texto puro. */
-    @Column(name = "documento_cifrado", nullable = false, length = 200)
+    /** CNPJ ou CPF cifrado (AES-GCM), quando informado. Nunca em texto puro. */
+    @Column(name = "documento_cifrado", length = 200)
     private String documentoCifrado;
 
     /** HMAC do documento: permite achar duplicidade sem decifrar. */
-    @Column(name = "documento_indice", nullable = false, length = 64)
+    @Column(name = "documento_indice", length = 64)
     private String documentoIndice;
 
     @Column(nullable = false, length = 120)
@@ -34,6 +34,9 @@ public class Entidade {
 
     @Column(name = "descricao_atividades", length = 500)
     private String descricaoAtividades;
+
+    @Column(name = "ano_inicio")
+    private Integer anoInicio;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status_credenciamento", nullable = false, length = 20)
@@ -71,6 +74,8 @@ public class Entidade {
     public void setBairro(String v) { this.bairro = v; }
     public String getDescricaoAtividades() { return descricaoAtividades; }
     public void setDescricaoAtividades(String v) { this.descricaoAtividades = v; }
+    public Integer getAnoInicio() { return anoInicio; }
+    public void setAnoInicio(Integer v) { this.anoInicio = v; }
     public StatusCredenciamento getStatus() { return status; }
     public void setStatus(StatusCredenciamento v) { this.status = v; }
     public boolean isPossivelDuplicidade() { return possivelDuplicidade; }

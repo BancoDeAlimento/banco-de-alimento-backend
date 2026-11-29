@@ -50,6 +50,28 @@ class EntidadesApiTest {
     }
 
     @Test
+    void aceitaEntidadeSemDocumento() throws Exception {
+        String corpo = """
+                {"nome":"Cozinha da Dona Maria","tipo":"COZINHA_SOLIDARIA",
+                 "contato":"81 96666-0000","bairro":"Alto José do Pinho",
+                 "anoInicio":2019,"consentimentoLgpd":true}
+                """;
+        mvc.perform(post("/entidades").contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").isNumber());
+    }
+
+    @Test
+    void recusaAnoDeInicioNoFuturo() throws Exception {
+        String corpo = """
+                {"nome":"Entidade Nova","tipo":"OSC","contato":"81 95555-0000","bairro":"Ibura",
+                 "anoInicio":2100,"consentimentoLgpd":true}
+                """;
+        mvc.perform(post("/entidades").contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void recusaDocumentoComDigitoErrado() throws Exception {
         mvc.perform(post("/entidades").contentType(MediaType.APPLICATION_JSON).content(json("11.222.333/0001-82")))
                 .andExpect(status().isBadRequest());
