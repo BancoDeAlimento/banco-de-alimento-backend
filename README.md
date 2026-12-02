@@ -286,4 +286,4 @@ BDA-
 - [ ] Atualizei o README, se mudei endpoint ou tela
 ```
 
-- O PR precisa de aprovação antes do merge
+- O PR precisa de aprovação antes do merge.
